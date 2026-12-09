@@ -1,4 +1,3 @@
-import { SeekerConnectButton } from '@solana-mobile/seeker-connect-react-native'
 import { useMutation } from '@tanstack/react-query'
 import { router } from 'expo-router'
 import { useEffect } from 'react'
@@ -26,8 +25,9 @@ const FAKE = [
 ]
 
 function MiniCard({ i, width }: { i: number; width: number }) {
-  const angle = [-9, 7, -2][i]
-  const shift = [-0.18, 0.2, 0][i] * width
+  const angle = [-3, 8, -9][i]
+  const shift = [0, 0.13, -0.13][i] * width
+  const drop = [20, -40, -70][i]
   const lift = useSharedValue(60)
   const float = useSharedValue(0)
   useEffect(() => {
@@ -39,7 +39,7 @@ function MiniCard({ i, width }: { i: number; width: number }) {
     )
   }, [i, lift, float])
   const style = useAnimatedStyle(() => ({
-    transform: [{ translateX: shift }, { translateY: lift.value + float.value }, { rotate: `${angle}deg` }],
+    transform: [{ translateX: shift }, { translateY: drop + lift.value + float.value }, { rotate: `${angle}deg` }],
   }))
   const c = FAKE[i]
   return (
@@ -47,7 +47,7 @@ function MiniCard({ i, width }: { i: number; width: number }) {
       style={[
         {
           position: 'absolute',
-          width: width * 0.62,
+          width: width * 0.58,
           padding: 18,
           borderRadius: R.lg,
           backgroundColor: C.card,
@@ -83,7 +83,7 @@ export default function Welcome() {
       <T style={{ fontFamily: F.display, fontSize: 22, letterSpacing: -0.5 }}>FLEXD</T>
 
       <View style={{ height: 300, alignItems: 'center', justifyContent: 'center', marginTop: 16 }}>
-        {[1, 0, 2].map((i) => (
+        {[2, 1, 0].map((i) => (
           <MiniCard key={i} i={i} width={width} />
         ))}
       </View>
@@ -99,13 +99,10 @@ export default function Welcome() {
       </Animated.View>
 
       <Animated.View entering={FadeInDown.delay(450).springify()} style={{ gap: 12, marginTop: 28 }}>
-        <SeekerConnectButton
-          theme="dark"
-          enabled={!connecting.isPending}
-          onPress={() => connecting.mutate()}
-          style={{ height: 56, width: width - 48 }}
-        />
-        <Button kind="ghost" label="Use another wallet" busy={connecting.isPending} onPress={() => connecting.mutate()} />
+        <Button label="Connect with Seeker" busy={connecting.isPending} onPress={() => connecting.mutate()} />
+        <T v="caption" style={{ textAlign: 'center' }}>
+          Seeker Connect or any Mobile Wallet Adapter wallet
+        </T>
         {connecting.error ? (
           <T v="caption" style={{ color: C.down, textAlign: 'center' }}>
             {connecting.error.message}
