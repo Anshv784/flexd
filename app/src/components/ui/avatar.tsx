@@ -1,22 +1,27 @@
-import { Canvas, LinearGradient, RoundedRect, vec } from '@shopify/react-native-skia'
+import { Canvas, Circle, LinearGradient, vec } from '@shopify/react-native-skia'
 import { View } from 'react-native'
 import { C, F } from '../../constants/theme'
 import { walletHues } from '../../lib/format'
 import { T } from './base'
 
-/** A picture tile per wallet: a two-tone gradient seeded by the address, with initials. */
-export function Avatar({ wallet, name, size = 44 }: { wallet: string; name?: string | null; size?: number }) {
+/** A round badge in the same colors as the wallet's balloon, with initials. */
+export function Avatar({ wallet, name, size = 44, me }: { wallet: string; name?: string | null; size?: number; me?: boolean }) {
   const [a, b] = walletHues(wallet)
   const label = (name ?? wallet).replace(/\.sol$/, '').slice(0, 2).toUpperCase()
+  const r = size / 2
   return (
     <View style={{ width: size, height: size }}>
       <Canvas style={{ width: size, height: size }}>
-        <RoundedRect x={0} y={0} width={size} height={size} r={size * 0.32}>
-          <LinearGradient start={vec(0, 0)} end={vec(size, size)} colors={[`hsl(${a}, 85%, 62%)`, `hsl(${b}, 80%, 38%)`]} />
-        </RoundedRect>
+        <Circle cx={r} cy={r} r={r}>
+          <LinearGradient
+            start={vec(0, 0)}
+            end={vec(size, size)}
+            colors={me ? ['#F4A62A', '#D9601E'] : [`hsl(${a}, 78%, 60%)`, `hsl(${b}, 70%, 42%)`]}
+          />
+        </Circle>
       </Canvas>
       <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' }}>
-        <T style={{ fontFamily: F.display, fontSize: size * 0.36, color: C.ink, opacity: 0.85 }}>{label}</T>
+        <T style={{ fontFamily: F.bold, fontSize: size * 0.36, color: C.white }}>{label}</T>
       </View>
     </View>
   )

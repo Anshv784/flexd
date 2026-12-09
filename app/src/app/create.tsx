@@ -1,8 +1,9 @@
 import { router } from 'expo-router'
+import { StatusBar } from 'expo-status-bar'
 import { useState } from 'react'
-import { KeyboardAvoidingView, TextInput, View } from 'react-native'
+import { Keyboard, KeyboardAvoidingView, ScrollView, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Button, Press, T } from '../components/ui/base'
+import { Button, friendlyError, IconButton, Press, StatusScrim, T, WalletWait } from '../components/ui/base'
 import { C, F, R } from '../constants/theme'
 import { useCreateFriendsLeague } from '../lib/program'
 
@@ -17,74 +18,92 @@ export default function Create() {
   const [name, setName] = useState('')
   const [days, setDays] = useState(7)
   const create = useCreateFriendsLeague()
+  const ok = name.trim().length >= 2
+  const submit = () => {
+    if (!ok) return
+    Keyboard.dismiss()
+    create.mutate({ name: name.trim(), days }, { onSuccess: (id) => router.replace(`/league/${id}`) })
+  }
 
   return (
-    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: C.bg }}>
-      <View style={{ flex: 1, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 24, paddingHorizontal: 24, gap: 20 }}>
-        <Press onPress={() => router.back()} haptic="none">
-          <T v="label">Cancel</T>
-        </Press>
-        <T v="title" style={{ fontSize: 34 }}>
-          Start a league
-        </T>
-        <T v="caption">Settle the group-chat argument. Everyone's PnL is scored from their real trades, from the moment they join.</T>
+    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: C.paper }}>
+      <StatusBar style="dark" />
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingTop: insets.top + 10, paddingBottom: insets.bottom + 24, paddingHorizontal: 20, gap: 22 }}
+      >
+        <IconButton glyph="×" label="Cancel" onPress={() => router.back()} />
+        <View style={{ gap: 6 }}>
+          <T v="display">Start a league</T>
+          <T v="caption">Settle the group-chat argument. Everyone flies from $0 the moment they join, scored from their real trades.</T>
+        </View>
 
         <View style={{ gap: 8 }}>
-          <T v="label">Name</T>
+          <T v="label">League name</T>
           <TextInput
             value={name}
             onChangeText={(t) => setName(t.slice(0, 32))}
             placeholder="Trench Boys"
             placeholderTextColor={C.faint}
+            autoFocus
+            autoCapitalize="words"
+            returnKeyType="done"
+            onSubmitEditing={submit}
+            maxLength={32}
             style={{
-              fontFamily: F.display,
-              fontSize: 26,
-              color: C.text,
-              borderBottomWidth: 2,
-              borderBottomColor: name ? C.up : C.line,
+              fontFamily: F.serif,
+              fontSize: 34,
+              color: C.ink,
+              backgroundColor: C.card,
+              borderRadius: R.md,
+              borderWidth: 1.5,
+              borderColor: name ? C.ink : C.line,
+              paddingHorizontal: 16,
               paddingVertical: 10,
+              minHeight: 64,
             }}
           />
+          <T v="caption" style={{ fontSize: 13, textAlign: 'right' }}>
+            {name.length}/32
+          </T>
         </View>
 
         <View style={{ gap: 8 }}>
-          <T v="label">Runs for</T>
+          <T v="label">How long it runs</T>
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            {LENGTHS.map((l) => (
-              <Press
-                key={l.days}
-                onPress={() => setDays(l.days)}
-                style={{
-                  flex: 1,
-                  height: 52,
-                  borderRadius: R.md,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: days === l.days ? C.text : C.card,
-                  borderWidth: 1,
-                  borderColor: C.line,
-                }}
-              >
-                <T style={{ fontFamily: F.display, color: days === l.days ? C.ink : C.text }}>{l.label}</T>
-              </Press>
-            ))}
+            {LENGTHS.map((l) => {
+              const on = days === l.days
+              return (
+                <Press
+                  key={l.days}
+                  label={l.label}
+                  onPress={() => setDays(l.days)}
+                  style={{
+                    flex: 1,
+                    height: 56,
+                    borderRadius: R.md,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: on ? C.ink : C.card,
+                    borderWidth: 1.5,
+                    borderColor: on ? C.ink : C.line,
+                  }}
+                >
+                  <T style={{ fontFamily: F.semibold, fontSize: 16, color: on ? C.white : C.ink }}>{l.label}</T>
+                </Press>
+              )
+            })}
           </View>
         </View>
 
-        <View style={{ flex: 1 }} />
-        {create.error ? <T v="caption" style={{ color: C.down }}>{create.error.message}</T> : null}
-        <Button
-          label="Create and join"
-          disabled={name.trim().length < 2}
-          busy={create.isPending}
-          onPress={() =>
-            create.mutate({ name: name.trim(), days }, { onSuccess: (id) => router.replace(`/league/${id}`) })
-          }
-        />
-        <T v="mono" style={{ textAlign: 'center', color: C.faint }}>
-          Creates the league on Solana · small devnet fee
+        <Button label="Create and take off" disabled={!ok} busy={create.isPending} onPress={submit} />
+        {create.error ? <T v="caption" style={{ color: C.down }}>{friendlyError(create.error.message)}</T> : null}
+        <T v="caption" style={{ fontSize: 13, textAlign: 'center' }}>
+          Creates the league on Solana. Costs a small network fee.
         </T>
-      </View>
+      </ScrollView>
+      <StatusScrim />
+      <WalletWait visible={create.isPending} what="Approve creating your league" />
     </KeyboardAvoidingView>
   )
 }

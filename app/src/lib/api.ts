@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { DEMO, demoApi } from './demo'
 import { API_URL } from '../constants/config'
 
 export type Kind = 'global' | 'friends' | 'sector'
@@ -107,6 +108,7 @@ export interface Receipt {
 }
 
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
+  if (DEMO) return demoApi<T>(path)
   const res = await fetch(`${API_URL}${path}`, {
     ...init,
     headers: { 'content-type': 'application/json', ...(init?.headers ?? {}) },

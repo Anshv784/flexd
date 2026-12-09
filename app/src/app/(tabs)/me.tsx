@@ -1,93 +1,136 @@
 import { openURL } from 'expo-linking'
 import { router } from 'expo-router'
-import { ScrollView, Switch, View } from 'react-native'
+import { StatusBar } from 'expo-status-bar'
+import { useMemo } from 'react'
+import { Switch, useWindowDimensions, View } from 'react-native'
+import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { Balloon } from '../../components/balloon'
 import { useSeekerWallet } from '../../components/seeker-wallet-provider'
-import { Avatar } from '../../components/ui/avatar'
-import { Button, Card, Divider, Pill, Press, T } from '../../components/ui/base'
+import { Hills } from '../../components/sky-board'
+import { Sky } from '../../components/sky'
+import { Button, Card, Divider, friendlyError, Press, StatusScrim, T, useScrim, WalletWait } from '../../components/ui/base'
 import { explorer } from '../../constants/config'
-import { C, F } from '../../constants/theme'
+import { C, F, R } from '../../constants/theme'
 import { useMe } from '../../lib/api'
 import { useAlertsSetting } from '../../lib/background'
-import { displayName } from '../../lib/format'
+import { displayName, short } from '../../lib/format'
 import { useVerifySeeker } from '../../lib/program'
+import { skyAt, weekT } from '../../lib/sky'
 
 export default function MeScreen() {
   const insets = useSafeAreaInsets()
+  const scrim = useScrim(230)
+  const { width } = useWindowDimensions()
   const { account, disconnect } = useSeekerWallet()
   const me = useMe(account?.address)
   const verify = useVerifySeeker()
   const [alerts, setAlerts] = useAlertsSetting()
   const wallet = account?.address ?? ''
+  const look = useMemo(() => skyAt(weekT()), [])
+  const skyH = 230 + insets.top
 
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: C.bg }}
-      contentContainerStyle={{ paddingTop: insets.top + 16, paddingBottom: insets.bottom + 120, paddingHorizontal: 20, gap: 16 }}
-    >
-      <View style={{ alignItems: 'center', gap: 12, marginTop: 12 }}>
-        <Avatar wallet={wallet} name={me.data?.name} size={96} />
-        <T v="title">{displayName(wallet, me.data?.name)}</T>
-        {me.data?.seekerVerified ? <Pill label="VERIFIED SEEKER OWNER" color={C.up} /> : <Pill label="NOT VERIFIED" color={C.dim} />}
-      </View>
+    <View style={{ flex: 1, backgroundColor: C.paper }}>
+      <StatusBar style={look.ink === '#FFFFFF' ? 'light' : 'dark'} />
+      <Animated.ScrollView
+        onScroll={scrim.onScroll}
+        scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: insets.bottom + 110 }}>
+        <View style={{ height: skyH, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 46 }}>
+          <Sky look={look} width={width} height={skyH} clouds={1} sun={false} />
+          <Hills width={width} height={skyH} top={skyH - 60} night={look.night} />
+          <Balloon wallet="me" size={76} me />
+        </View>
 
-      <Card style={{ gap: 4 }}>
-        <T v="label">Wallet</T>
-        <Press onPress={() => void openURL(`https://solscan.io/account/${wallet}`)} haptic="none">
-          <T v="mono" style={{ color: C.text }}>
-            {wallet}
-          </T>
-        </Press>
-        {me.data?.sgtMint ? (
-          <>
-            <Divider />
-            <T v="label">Seeker Genesis Token</T>
-            <Press onPress={() => void openURL(`https://solscan.io/token/${me.data!.sgtMint}`)} haptic="none">
-              <T v="mono" style={{ color: C.text }}>
-                {me.data.sgtMint}
+        <View style={{ marginTop: -28, backgroundColor: C.paper, borderTopLeftRadius: R.xl, borderTopRightRadius: R.xl, padding: 20, gap: 14 }}>
+          <View style={{ alignItems: 'center', gap: 4 }}>
+            <T v="display" numberOfLines={1} adjustsFontSizeToFit>
+              {displayName(wallet, me.data?.name)}
+            </T>
+            <T v="strong" style={{ color: me.data?.seekerVerified ? C.up : C.dim }}>
+              {me.data?.seekerVerified ? 'Verified Seeker pilot' : 'Not verified yet'}
+            </T>
+          </View>
+
+          {me.data && !me.data.seekerVerified ? <Button kind="sun" label="Verify my Seeker" busy={verify.isPending} onPress={() => verify.mutate()} /> : null}
+          {verify.error ? <T v="caption" style={{ color: C.down }}>{friendlyError(verify.error.message)}</T> : null}
+
+          <Card style={{ gap: 2 }}>
+            <Row label="Wallet" value={short(wallet)} onPress={() => void openURL(`https://solscan.io/account/${wallet}`)} />
+            {me.data?.sgtMint ? (
+              <>
+                <Divider style={{ marginVertical: 4 }} />
+                <Row label="Seeker Genesis Token" value={short(me.data.sgtMint)} onPress={() => void openURL(`https://solscan.io/token/${me.data!.sgtMint}`)} />
+              </>
+            ) : null}
+          </Card>
+
+          <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <T v="strong" style={{ fontSize: 17 }}>
+                Rank alerts
+              </T>
+              <T v="caption" style={{ fontSize: 14 }}>
+                Hear when someone flies past you. Keeps the home-screen widget fresh too.
+              </T>
+            </View>
+            <Switch
+              value={alerts}
+              onValueChange={setAlerts}
+              trackColor={{ true: C.ink, false: '#CFC8BA' }}
+              thumbColor={C.white}
+              style={{ transform: [{ scale: 1.15 }] }}
+              accessibilityLabel="Rank alerts"
+            />
+          </Card>
+
+          <Card style={{ gap: 8 }}>
+            <T v="strong" style={{ fontSize: 17 }}>
+              How altitude is scored
+            </T>
+            <T v="caption" style={{ fontSize: 14 }}>
+              When you join, Flexd notes your realized and unrealized PnL from CoinGecko's on-chain wallet data. Your altitude is how much
+              that has changed since. Every few minutes the scorer writes it to your league account on Solana, with a hash of the trades behind
+              it.
+            </T>
+            <Press
+              onPress={() => void openURL(explorer('address/LRQRUiFDtahrufJ64aqh8DG52eX8WU4nQ5mTXhJ2rwt'))}
+              haptic="none"
+              style={{ minHeight: 44, justifyContent: 'center' }}
+            >
+              <T v="strong" style={{ fontSize: 15 }}>
+                The Flexd program on Solana ›
               </T>
             </Press>
-          </>
-        ) : null}
-      </Card>
+          </Card>
 
-      {me.data && !me.data.seekerVerified ? (
-        <Button label="Verify my Seeker" busy={verify.isPending} onPress={() => verify.mutate()} />
-      ) : null}
-      {verify.error ? <T v="caption" style={{ color: C.down }}>{verify.error.message}</T> : null}
-
-      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <View style={{ flex: 1, gap: 4 }}>
-          <T style={{ fontFamily: F.display, fontSize: 17 }}>Rank alerts</T>
-          <T v="caption">A notification when someone passes you, and the home-screen widget stays fresh.</T>
-        </View>
-        <Switch value={alerts} onValueChange={setAlerts} trackColor={{ true: C.up, false: C.line }} thumbColor={C.text} />
-      </Card>
-
-      <Card style={{ gap: 10 }}>
-        <T style={{ fontFamily: F.display, fontSize: 17 }}>How scoring works</T>
-        <T v="caption">
-          When you join, Flexd snapshots your realized and unrealized PnL from CoinGecko's on-chain wallet data. Your score is the change since
-          then. The scorer posts it to your league account on Solana with a hash of the trades behind it, so anyone can check it.
-        </T>
-        <Press onPress={() => void openURL(explorer('address/LRQRUiFDtahrufJ64aqh8DG52eX8WU4nQ5mTXhJ2rwt'))} haptic="none">
-          <T v="mono" style={{ color: C.up }}>
-            Flexd program on Solana ↗
+          <Button
+            kind="ghost"
+            label="Disconnect wallet"
+            onPress={async () => {
+              await disconnect()
+              router.replace('/welcome')
+            }}
+          />
+          <T v="mono" style={{ textAlign: 'center' }}>
+            Data by CoinGecko API · Leagues on Solana devnet
           </T>
-        </Press>
-      </Card>
+        </View>
+      </Animated.ScrollView>
+      <StatusScrim style={scrim.style} />
+      <WalletWait visible={verify.isPending} what="Sign the message to prove this wallet is yours" />
+    </View>
+  )
+}
 
-      <Button
-        label="Disconnect"
-        kind="ghost"
-        onPress={async () => {
-          await disconnect()
-          router.replace('/welcome')
-        }}
-      />
-      <T v="mono" style={{ textAlign: 'center', color: C.faint }}>
-        Data by CoinGecko API · Leagues on Solana devnet
+function Row({ label, value, onPress }: { label: string; value: string; onPress: () => void }) {
+  return (
+    <Press onPress={onPress} haptic="none" label={label} style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center' }}>
+      <T v="caption" style={{ flex: 1, color: C.dim }}>
+        {label}
       </T>
-    </ScrollView>
+      <T style={{ fontFamily: F.mono, fontSize: 14, color: C.ink }}>{value}</T>
+      <T style={{ fontSize: 22, color: C.faint, marginLeft: 8 }}>›</T>
+    </Press>
   )
 }

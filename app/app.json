@@ -5,14 +5,14 @@
     "version": "1.0.0",
     "scheme": "flexd",
     "orientation": "portrait",
-    "userInterfaceStyle": "dark",
-    "backgroundColor": "#0A0A0B",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#FBF8F2",
     "icon": "./assets/icon.png",
     "android": {
       "package": "tech.anshverma.flexd",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#0A0A0B"
+        "backgroundImage": "./assets/adaptive-bg.png"
       },
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",
@@ -54,9 +54,9 @@
         "expo-splash-screen",
         {
           "image": "./assets/splash.png",
-          "imageWidth": 180,
+          "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#0A0A0B"
+          "backgroundColor": "#FBF8F2"
         }
       ],
       [
@@ -69,7 +69,7 @@
       [
         "expo-notifications",
         {
-          "color": "#B6FF3B"
+          "color": "#F4A62A"
         }
       ],
       "expo-background-task",

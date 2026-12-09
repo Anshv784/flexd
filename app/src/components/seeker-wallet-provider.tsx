@@ -1,3 +1,4 @@
+import { DEMO, DEMO_WALLET } from '../lib/demo'
 import {
   DappIdentity,
   SeekerConnect,
@@ -40,8 +41,20 @@ export interface SeekerWalletContextValue {
 
 const SeekerWalletContext = createContext<SeekerWalletContextValue>({} as SeekerWalletContextValue)
 
-export function useSeekerWallet() {
-  return useContext(SeekerWalletContext)
+export function useSeekerWallet(): SeekerWalletContextValue {
+  const real = useContext(SeekerWalletContext)
+  if (!DEMO) return real
+  return {
+    ...real,
+    account: { address: DEMO_WALLET } as unknown as SeekerWalletAccount,
+    connect: async () => ({ address: DEMO_WALLET }) as unknown as SeekerWalletAccount,
+    disconnect: async () => undefined,
+    // Pretend the wallet took a moment, so the approve sheet can be reviewed.
+    sendTransactions: async () => {
+      await new Promise((r) => setTimeout(r, 1800))
+      throw new Error('Demo build: transactions are not sent')
+    },
+  }
 }
 
 export function SeekerWalletProvider({

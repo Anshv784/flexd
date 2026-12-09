@@ -4,7 +4,7 @@ import { router } from 'expo-router'
 import { useRef } from 'react'
 import { useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Button, Press, T } from '../components/ui/base'
+import { Button, IconButton, T } from '../components/ui/base'
 import { C, F } from '../constants/theme'
 
 /** Reads a friend's invite code: flexd://league/12 or https://flexd.anshverma.tech/l/12 */
@@ -20,10 +20,10 @@ export default function Scan() {
   const done = useRef(false)
   const box = width * 0.7
 
-  if (!permission) return <View style={{ flex: 1, backgroundColor: C.bg }} />
+  if (!permission) return <View style={{ flex: 1, backgroundColor: C.paper }} />
 
   return (
-    <View style={{ flex: 1, backgroundColor: C.bg }}>
+    <View style={{ flex: 1, backgroundColor: permission.granted ? '#000' : C.paper }}>
       {permission.granted ? (
         <CameraView
           style={{ flex: 1 }}
@@ -38,22 +38,20 @@ export default function Scan() {
         />
       ) : (
         <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 16 }}>
-          <T v="title">Scan a friend's code</T>
+          <T v="display">Scan a friend's code</T>
           <T v="caption">Flexd needs the camera to read league invite codes. Nothing is recorded.</T>
           <Button label="Allow camera" onPress={() => void request()} />
         </View>
       )}
       {permission.granted ? (
         <View pointerEvents="none" style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' }}>
-          <View style={{ width: box, height: box, borderRadius: 32, borderWidth: 3, borderColor: C.up }} />
-          <T style={{ fontFamily: F.display, fontSize: 20, marginTop: 24 }}>Point at a Flexd invite</T>
+          <View style={{ width: box, height: box, borderRadius: 32, borderWidth: 3, borderColor: C.sun }} />
+          <T style={{ fontFamily: F.serif, fontSize: 30, marginTop: 24, color: C.white }}>Point at a Flexd invite</T>
         </View>
       ) : null}
-      <Press onPress={() => router.back()} style={{ position: 'absolute', top: insets.top + 16, left: 20 }} haptic="none">
-        <T v="label" style={{ color: C.text }}>
-          Close
-        </T>
-      </Press>
+      <View style={{ position: 'absolute', top: insets.top + 12, left: 16 }}>
+        <IconButton glyph="×" label="Close" onSky onPress={() => router.back()} />
+      </View>
     </View>
   )
 }

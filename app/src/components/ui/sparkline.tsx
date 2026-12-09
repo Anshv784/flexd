@@ -3,10 +3,10 @@ import { useMemo } from 'react'
 import { C } from '../../constants/theme'
 
 /** PnL over the week, with a fill that fades to nothing. Green when ahead, red when behind. */
-export function Sparkline({ points, width, height = 72 }: { points: [number, number][]; width: number; height?: number }) {
+export function Sparkline({ points, width, height = 72, color: fixed }: { points: [number, number][]; width: number; height?: number; color?: string }) {
   const data = points.length >= 2 ? points : [[0, 0] as [number, number], [1, points[0]?.[1] ?? 0] as [number, number]]
   const last = data[data.length - 1][1]
-  const color = last >= 0 ? C.up : C.down
+  const color = fixed ?? (last >= 0 ? C.up : C.down)
 
   const { line, fill, end } = useMemo(() => {
     const xs = data.map((p) => p[0])

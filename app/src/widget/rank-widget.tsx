@@ -9,13 +9,13 @@ export interface WidgetData {
   updated: string
 }
 
-const INK = '#0A0A0B'
-const TEXT = '#F4F4F0'
-const DIM = '#9A9AA2'
+const INK = '#16213B'
+const TEXT = '#FFFFFF'
+const DIM = '#B9C3DA'
 
 /** Home-screen widget: this week's rank and PnL. Tapping opens the app. */
 export function RankWidget({ data }: { data: WidgetData | null }) {
-  const accent = data?.up === false ? '#FF4D6D' : '#B6FF3B'
+  const accent = data?.up === false ? '#FF8A8F' : '#FFD27A'
   return (
     <FlexWidget
       clickAction="OPEN_APP"
@@ -30,13 +30,13 @@ export function RankWidget({ data }: { data: WidgetData | null }) {
       }}
     >
       <FlexWidget style={{ flexDirection: 'row', width: 'match_parent', justifyContent: 'space-between' }}>
-        <TextWidget text="FLEXD" style={{ fontSize: 14, fontFamily: 'SpaceGrotesk_700Bold', color: TEXT }} />
-        <TextWidget text={data ? `#${data.rank}/${data.of}` : '—'} style={{ fontSize: 14, fontFamily: 'SpaceGrotesk_700Bold', color: accent }} />
+        <TextWidget text="flexd" style={{ fontSize: 18, fontFamily: 'InstrumentSerif_400Regular_Italic', color: TEXT }} />
+        <TextWidget text={data ? `#${data.rank}/${data.of}` : '—'} style={{ fontSize: 14, fontFamily: 'DMSans_700Bold', color: accent }} />
       </FlexWidget>
       <TextWidget
         text={data ? data.pnl : 'Join a league'}
         maxLines={1}
-        style={{ fontSize: 30, fontFamily: 'SpaceGrotesk_700Bold', color: data ? accent : TEXT }}
+        style={{ fontSize: 34, fontFamily: 'InstrumentSerif_400Regular', color: data ? accent : TEXT }}
       />
       <TextWidget text={data ? `${data.league} · ${data.updated}` : 'Open Flexd to start'} maxLines={1} style={{ fontSize: 12, color: DIM }} />
     </FlexWidget>
