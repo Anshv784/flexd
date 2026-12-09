@@ -14,3 +14,4 @@ app/android/
 app/ios/
 *.apk
 *.keystore
+.build.log
