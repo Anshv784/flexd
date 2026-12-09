@@ -1,0 +1,16 @@
+node_modules/
+.DS_Store
+.env
+.env.*
+!.env.example
+.dev.vars
+.wrangler/
+app/anchor/target/*
+!app/anchor/target/idl/
+!app/anchor/target/types/
+app/anchor/.surfpool/
+app/anchor/test-ledger/
+app/android/
+app/ios/
+*.apk
+*.keystore
