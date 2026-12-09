@@ -8,6 +8,10 @@ skip-lint = false
 [programs.localnet]
 flexd = "LRQRUiFDtahrufJ64aqh8DG52eX8WU4nQ5mTXhJ2rwt"
 
+[programs.devnet]
+flexd = "LRQRUiFDtahrufJ64aqh8DG52eX8WU4nQ5mTXhJ2rwt"
+
+
 [provider]
 cluster = "localnet"
 wallet = "~/.config/solana/id.json"
