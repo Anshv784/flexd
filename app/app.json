@@ -1,16 +1,44 @@
 {
   "expo": {
-    "scheme": "expo-kit-anchor",
-    "userInterfaceStyle": "automatic",
-    "orientation": "default",
+    "name": "Flexd",
+    "slug": "flexd",
+    "version": "1.0.0",
+    "scheme": "flexd",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0A0A0B",
+    "icon": "./assets/icon.png",
+    "android": {
+      "package": "tech.anshverma.flexd",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0A0A0B"
+      },
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.RECORD_AUDIO"
+      ],
+      "predictiveBackGestureEnabled": false,
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": false,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "flexd.anshverma.tech",
+              "pathPrefix": "/l/"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
+      ]
+    },
     "web": {
       "output": "static"
-    },
-    "name": "expo-kit-anchor",
-    "slug": "expo-kit-anchor",
-    "android": {
-      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"],
-      "package": "com.anonymous.expo_kit_anchor"
     },
     "plugins": [
       [
@@ -20,7 +48,54 @@
           "skipOnboarding": true
         }
       ],
-      "expo-router"
-    ]
+      "expo-router",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.png",
+          "imageWidth": 180,
+          "resizeMode": "contain",
+          "backgroundColor": "#0A0A0B"
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Flexd uses the camera to scan league invite codes.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#B6FF3B"
+        }
+      ],
+      "expo-background-task",
+      "expo-web-browser",
+      "expo-image",
+      [
+        "react-native-android-widget",
+        {
+          "widgets": [
+            {
+              "name": "Rank",
+              "label": "Flexd rank",
+              "description": "Your rank and PnL this week",
+              "minWidth": "180dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 3,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            }
+          ]
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": false
+    }
   }
 }
