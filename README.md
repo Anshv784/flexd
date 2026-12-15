@@ -6,7 +6,19 @@
 - **Program (devnet):** `LRQRUiFDtahrufJ64aqh8DG52eX8WU4nQ5mTXhJ2rwt`
 - **Demo video:** _coming soon_
 
-<!-- screenshots: docs/screens/*.png -->
+<p>
+<img src="docs/screens/1-welcome.png" width="200" alt="Welcome">
+<img src="docs/screens/2-my-week.png" width="200" alt="My week">
+<img src="docs/screens/4-full-table.png" width="200" alt="League table">
+<img src="docs/screens/5-receipt.png" width="200" alt="Receipt">
+</p>
+<p>
+<img src="docs/screens/3-standings.png" width="200" alt="Standings and chart">
+<img src="docs/screens/6-leagues.png" width="200" alt="Leagues">
+<img src="docs/screens/7-me.png" width="200" alt="Seeker verification and scoring">
+</p>
+
+<sub>Screenshots are from the app built with <code>EXPO_PUBLIC_DEMO=1</code>, which fills the leagues with a sample week so every screen has something on it. The regular build reads the live server.</sub>
 
 ## Why
 
@@ -41,13 +53,13 @@ All calls run in the Cloudflare Worker (`worker/src/coingecko.ts`) with the key 
 - **Seeker Connect / Mobile Wallet Adapter** (`@solana-mobile/seeker-connect-react-native`): connect, Sign-In With Solana, and signing every transaction (join, create league, claim).
 - **Seeker Genesis Token**: sybil resistance. Global and Long Tail leagues require a verified SGT, attested on-chain in a `Player` account plus an `SgtClaim` account that locks each token to one wallet.
 - **SKR**: the prize token for league pots (a devnet stand-in mint on devnet).
-- **Native Android**: home-screen rank widget, background rank sync with "someone just passed you" notifications, camera QR invites, haptics, and a gyroscope-driven holographic receipt.
+- **Native Android**: home-screen rank widget, background rank sync with "someone just passed you" notifications, camera QR invites, haptics, and a receipt that tilts with the phone.
 - **Solana Actions / Blinks**: every receipt has a shareable link that unfurls as a Blink with "Join" for the league.
 
 ## Architecture
 
 ```
-app/              Expo + React Native (TypeScript), Skia, Reanimated
+app/              Expo + React Native (TypeScript), Skia, Reanimated; type set in Anton, Archivo and JetBrains Mono
 app/anchor/       Anchor program "flexd" + Codama client + tests
 worker/           Cloudflare Worker (Hono): CoinGecko scoring, SIWS, Blinks, receipt images, cron
 ```
