@@ -4,7 +4,7 @@
 
 - **APK:** [Download the latest Flexd APK](../../releases/latest)
 - **Program (devnet):** `LRQRUiFDtahrufJ64aqh8DG52eX8WU4nQ5mTXhJ2rwt`
-- **Demo video:** _coming soon_
+- **Demo video:** [flexd_demo.mp4](../../releases/download/v1.0.0/flexd_demo.mp4) (2:24)
 
 <p>
 <img src="docs/screens/1-welcome.png" width="200" alt="Welcome">
