@@ -35,7 +35,7 @@ export default function Create() {
         <IconButton glyph="×" label="Cancel" onPress={() => router.back()} />
         <View style={{ gap: 6 }}>
           <T v="display">Start a league</T>
-          <T v="caption">Settle the group-chat argument. Everyone flies from $0 the moment they join, scored from their real trades.</T>
+          <T v="caption">Settle the group-chat argument. Everyone starts from $0 the moment they join, scored from their real trades.</T>
         </View>
 
         <View style={{ gap: 8 }}>
@@ -51,7 +51,8 @@ export default function Create() {
             onSubmitEditing={submit}
             maxLength={32}
             style={{
-              fontFamily: F.serif,
+              fontFamily: F.display,
+              textTransform: 'uppercase',
               fontSize: 34,
               color: C.ink,
               backgroundColor: C.card,
@@ -96,7 +97,7 @@ export default function Create() {
           </View>
         </View>
 
-        <Button label="Create and take off" disabled={!ok} busy={create.isPending} onPress={submit} />
+        <Button kind="red" label="Create the league" disabled={!ok} busy={create.isPending} onPress={submit} />
         {create.error ? <T v="caption" style={{ color: C.down }}>{friendlyError(create.error.message)}</T> : null}
         <T v="caption" style={{ fontSize: 13, textAlign: 'center' }}>
           Creates the league on Solana. Costs a small network fee.

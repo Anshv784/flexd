@@ -12,7 +12,7 @@ import {
   setTransactionMessageLifetimeUsingBlockhash,
 } from '@solana/kit'
 import { getJoinLeagueInstruction, getJoinLeagueInstructionAsync } from '../../app/anchor/src/client/js/generated'
-import { receiptCard, money } from './card'
+import { esc, receiptCard, money } from './card'
 import {
   allLeagues,
   fetchPlayerRow,
@@ -332,20 +332,43 @@ app.post('/api/actions/join/:league', async (c) => {
   )
 })
 
+/** Shared look for the web pages behind links. Callers escape anything that came from a user. */
+const page = (title: string, head: string, body: string) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${title}</title><link rel="icon" href="/icon.png">${head}
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;600&display=swap">
+<style>body{margin:0;min-height:100vh;box-sizing:border-box;background:#F3F0E8;color:#111;font:17px/1.5 Archivo,system-ui;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:24px;text-align:center}main{background:#FAF8F2;border:2px solid #111;border-radius:8px;padding:32px 28px;max-width:420px;width:100%;box-sizing:border-box}h1{font:400 46px/1.05 Anton,Impact,sans-serif;text-transform:uppercase;margin:12px 0}img{max-width:100%}img.card{width:720px;border:2px solid #111;border-radius:8px}a.b{display:block;box-sizing:border-box;background:#E8361C;color:#fff;padding:16px 24px;border-radius:6px;text-decoration:none;font:400 22px Anton,Impact,sans-serif;text-transform:uppercase;letter-spacing:.5px}small{color:#55524B;overflow-wrap:anywhere}</style></head>
+<body>${body}</body></html>`
+
+/** Invite link. Opens the app when it is installed, and explains the league when it is not. */
+app.get('/l/:id', async (c) => {
+  const l = await leagueById(c.env, c.req.param('id'))
+  if (!l) return c.html(page('League not found', '', '<main><h1>League not found</h1><p>Ask your friend to send the link again.</p></main>'), 404)
+  const name = esc(l.name)
+  const pilots = `${l.memberCount} ${l.memberCount === 1 ? 'player' : 'players'}`
+  return c.html(
+    page(
+      `${name} on Flexd`,
+      `<meta property="og:title" content="Join ${name} on Flexd"><meta property="og:description" content="A trading league scored from real Solana trades. Proof, not screenshots."><meta property="og:image" content="${c.env.PUBLIC_URL}/icon.png">`,
+      `<main><img src="/icon.png" width="88" height="88" style="border-radius:22px" alt=""><h1>${name}</h1><p>${pilots} · ${l.settled ? 'finished' : 'open now'}<br>${l.requiresSeeker ? 'For verified Seeker owners.' : 'Anyone can join. No Seeker needed.'}</p><a class="b" href="intent://league/${l.id}#Intent;scheme=flexd;package=tech.anshverma.flexd;end">Open in Flexd</a><p><small>You need the Flexd app on an Android phone.</small></p></main>`,
+    ),
+  )
+})
+
 /** Share link: an HTML page with the card as its preview, and a Blink for wallets that support them. */
 app.get('/r/:league/:wallet', async (c) => {
   const r = await receiptData(c.env, c.req.param('league'), c.req.param('wallet'))
   if (!r) return c.text('Receipt not found', 404)
   const card = `${c.env.PUBLIC_URL}/api/card/${r.league.id}/${r.member.wallet}.png`
-  const title = `${r.name}: ${money(Number(r.member.pnlCents) / 100)} in ${r.league.name}`
+  const title = esc(`${r.name}: ${money(Number(r.member.pnlCents) / 100)} in ${r.league.name}`)
   const action = `solana-action:${c.env.PUBLIC_URL}/api/actions/r/${r.league.id}/${r.member.wallet}`
-  return c.html(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${title}</title>
-<meta property="og:title" content="${title}"><meta property="og:image" content="${card}">
-<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${card}">
-<style>body{margin:0;background:#0A0A0B;color:#F4F4F0;font:16px system-ui;display:flex;flex-direction:column;align-items:center;gap:20px;padding:24px}img{max-width:100%;border-radius:16px}a{color:#0A0A0B;background:#B6FF3B;padding:14px 22px;border-radius:999px;text-decoration:none;font-weight:700}</style></head>
-<body><img src="${card}" alt="${title}"><a href="https://dial.to/?action=${encodeURIComponent(action)}">Join this league</a>
-<p style="opacity:.6">Proof hash ${r.hash} · Data by CoinGecko API</p></body></html>`)
+  const join = r.league.settled ? '' : `<a class="b" href="https://dial.to/?action=${encodeURIComponent(action)}">Join this league</a>`
+  return c.html(
+    page(
+      title,
+      `<meta property="og:title" content="${title}"><meta property="og:image" content="${card}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${card}">`,
+      `<img class="card" src="${card}" alt="${title}">${join}<small>Proof hash ${r.hash}<br>Data by CoinGecko API</small>`,
+    ),
+  )
 })
 
 // Manual trigger for the scoring loop (also runs on cron).

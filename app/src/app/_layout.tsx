@@ -1,8 +1,8 @@
 import '../global.css'
 
-import { DMSans_400Regular, DMSans_500Medium, DMSans_600SemiBold, DMSans_700Bold } from '@expo-google-fonts/dm-sans'
-import { InstrumentSerif_400Regular, InstrumentSerif_400Regular_Italic } from '@expo-google-fonts/instrument-serif'
-import { JetBrainsMono_500Medium, useFonts } from '@expo-google-fonts/jetbrains-mono'
+import { Anton_400Regular } from '@expo-google-fonts/anton'
+import { Archivo_400Regular, Archivo_500Medium, Archivo_600SemiBold, Archivo_700Bold, Archivo_800ExtraBold } from '@expo-google-fonts/archivo'
+import { JetBrainsMono_500Medium, JetBrainsMono_700Bold, useFonts } from '@expo-google-fonts/jetbrains-mono'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { router, Stack } from 'expo-router'
 import * as Notifications from 'expo-notifications'
@@ -23,13 +23,14 @@ const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1 } } 
 
 export default function Layout() {
   const [loaded] = useFonts({
-    InstrumentSerif_400Regular,
-    InstrumentSerif_400Regular_Italic,
-    DMSans_400Regular,
-    DMSans_500Medium,
-    DMSans_600SemiBold,
-    DMSans_700Bold,
+    Anton_400Regular,
+    Archivo_400Regular,
+    Archivo_500Medium,
+    Archivo_600SemiBold,
+    Archivo_700Bold,
+    Archivo_800ExtraBold,
     JetBrainsMono_500Medium,
+    JetBrainsMono_700Bold,
   })
 
   useEffect(() => {
@@ -58,7 +59,7 @@ export default function Layout() {
             screenOptions={{
               headerShown: false,
               contentStyle: { backgroundColor: C.paper },
-              animation: 'fade_from_bottom',
+              animation: 'slide_from_right',
             }}
           >
             <Stack.Screen name="receipt/[league]/[wallet]" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />

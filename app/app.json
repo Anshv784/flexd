@@ -6,7 +6,7 @@
     "scheme": "flexd",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
-    "backgroundColor": "#FBF8F2",
+    "backgroundColor": "#F3F0E8",
     "icon": "./assets/icon.png",
     "android": {
       "package": "tech.anshverma.flexd",
@@ -56,7 +56,7 @@
           "image": "./assets/splash.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#FBF8F2"
+          "backgroundColor": "#F3F0E8"
         }
       ],
       [

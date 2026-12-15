@@ -1,46 +1,45 @@
 /**
- * Flexd's look: a sky. Your PnL is your altitude, the league week runs like one day
- * (sunrise Monday, night by Sunday), and the screens are paper laid over that sky.
+ * Flexd's look: the sports pages. Newsprint paper, heavy condensed headlines,
+ * rules between rows, one red for action. Standings read like a league table.
  */
 export const C = {
-  paper: '#FBF8F2',
-  card: '#FFFFFF',
-  sunk: '#F2EEE5',
-  line: '#E6E0D4',
-  ink: '#16213B',
-  dim: '#5A6378',
-  faint: '#8E96A8',
-  up: '#0F9D6B',
-  down: '#D9434E',
-  sun: '#F4A62A',
-  sunSoft: '#FDEBC8',
-  gold: '#E9A21B',
-  silver: '#8E9BB0',
-  bronze: '#C7773D',
+  paper: '#F3F0E8',
+  card: '#FAF8F2',
+  sunk: '#E7E2D6',
+  line: '#D3CDBF',
+  ink: '#111111',
+  dim: '#55524B',
+  faint: '#8C877C',
+  up: '#0B8A4A',
+  down: '#C8202F',
+  red: '#E8361C',
+  redSoft: '#F8DDD5',
+  gold: '#B7860B',
+  silver: '#7D8590',
+  bronze: '#A9642E',
   white: '#FFFFFF',
+  /** Bright green that reads on ink. */
+  upOnInk: '#6CF0A6',
+  downOnInk: '#FF7A7A',
 }
 
 export const F = {
-  serif: 'InstrumentSerif_400Regular',
-  serifItalic: 'InstrumentSerif_400Regular_Italic',
-  sans: 'DMSans_400Regular',
-  medium: 'DMSans_500Medium',
-  semibold: 'DMSans_600SemiBold',
-  bold: 'DMSans_700Bold',
+  display: 'Anton_400Regular',
+  sans: 'Archivo_400Regular',
+  medium: 'Archivo_500Medium',
+  semibold: 'Archivo_600SemiBold',
+  bold: 'Archivo_700Bold',
+  black: 'Archivo_800ExtraBold',
   mono: 'JetBrainsMono_500Medium',
+  monoBold: 'JetBrainsMono_700Bold',
 }
 
-export const R = { sm: 12, md: 18, lg: 24, xl: 32, pill: 999 }
+export const R = { sm: 4, md: 6, lg: 6, xl: 8, pill: 999 }
 
 /** Minimum touch target, from Material guidance. */
 export const TOUCH = 48
 
 export const tone = (v: number) => (v >= 0 ? C.up : C.down)
 
-export const shadow = {
-  shadowColor: '#16213B',
-  shadowOpacity: 0.08,
-  shadowRadius: 18,
-  shadowOffset: { width: 0, height: 8 },
-  elevation: 3,
-} as const
+/** Section rule: the thick line a newspaper puts above a table. */
+export const RULE = { borderTopWidth: 3, borderTopColor: C.ink } as const

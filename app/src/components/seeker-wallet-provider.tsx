@@ -20,7 +20,7 @@ import {
 } from '@solana/kit'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Client, createDefaultClient, SolanaCluster } from '@wallet-ui/react-native-kit'
-import { createContext, PropsWithChildren, useContext, useMemo } from 'react'
+import { createContext, PropsWithChildren, useContext, useMemo, useSyncExternalStore } from 'react'
 
 export interface SeekerWalletAccount {
   address: Address
@@ -41,14 +41,32 @@ export interface SeekerWalletContextValue {
 
 const SeekerWalletContext = createContext<SeekerWalletContextValue>({} as SeekerWalletContextValue)
 
+// Demo builds start signed out, so the welcome screen can be reviewed too.
+let demoConnected = false
+const demoListeners = new Set<() => void>()
+const demoSubscribe = (fn: () => void) => {
+  demoListeners.add(fn)
+  return () => void demoListeners.delete(fn)
+}
+const setDemoConnected = (next: boolean) => {
+  demoConnected = next
+  demoListeners.forEach((fn) => fn())
+}
+
 export function useSeekerWallet(): SeekerWalletContextValue {
   const real = useContext(SeekerWalletContext)
+  const connected = useSyncExternalStore(demoSubscribe, () => demoConnected)
   if (!DEMO) return real
+  const demoAccount = { address: DEMO_WALLET } as unknown as SeekerWalletAccount
   return {
     ...real,
-    account: { address: DEMO_WALLET } as unknown as SeekerWalletAccount,
-    connect: async () => ({ address: DEMO_WALLET }) as unknown as SeekerWalletAccount,
-    disconnect: async () => undefined,
+    account: connected ? demoAccount : undefined,
+    connect: async () => {
+      await new Promise((r) => setTimeout(r, 900))
+      setDemoConnected(true)
+      return demoAccount
+    },
+    disconnect: async () => setDemoConnected(false),
     // Pretend the wallet took a moment, so the approve sheet can be reviewed.
     sendTransactions: async () => {
       await new Promise((r) => setTimeout(r, 1800))

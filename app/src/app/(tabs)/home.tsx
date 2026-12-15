@@ -1,185 +1,154 @@
 import { openURL } from 'expo-linking'
-import { router, useFocusEffect } from 'expo-router'
+import { router } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { RefreshControl, useWindowDimensions, View } from 'react-native'
+import { useEffect } from 'react'
+import { RefreshControl, ScrollView, useWindowDimensions, View } from 'react-native'
 import Animated, { FadeInDown } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Balloon } from '../../components/balloon'
 import { useSeekerWallet } from '../../components/seeker-wallet-provider'
-import { Hills } from '../../components/sky-board'
-import { Sky } from '../../components/sky'
+import { Section, Standings } from '../../components/table'
 import { Avatar } from '../../components/ui/avatar'
-import { Button, Card, ErrorState, friendlyError, Press, Skeleton, Stat, StatusScrim, T, useCountUp, useScrim, WalletWait } from '../../components/ui/base'
+import { Button, Card, ErrorState, friendlyError, Press, Skeleton, Stat, StatusScrim, T, useCountUp, WalletWait } from '../../components/ui/base'
 import { Sparkline } from '../../components/ui/sparkline'
 import { explorer } from '../../constants/config'
-import { C, F, R, tone } from '../../constants/theme'
-import { useLeagues, useMe, usePreview, type Entry, type League } from '../../lib/api'
+import { C, F, RULE, tone } from '../../constants/theme'
+import { useLeague, useLeagues, useMe, usePreview, type Entry, type League } from '../../lib/api'
 import { rememberWallet, syncRanks } from '../../lib/background'
-import { ago, compact, displayName, money, pct, timeLeft } from '../../lib/format'
+import { ago, compact, money, pct, timeLeft } from '../../lib/format'
 import { useJoinLeague, useVerifySeeker } from '../../lib/program'
-import { skyAt, weekT, type SkyLook } from '../../lib/sky'
-
-const SKY_H = 400
 
 export default function Home() {
   const insets = useSafeAreaInsets()
-  const scrim = useScrim(SKY_H)
   const { width } = useWindowDimensions()
   const { account } = useSeekerWallet()
   const wallet = account?.address
   const me = useMe(wallet)
   const entries = me.data?.entries ?? []
   const main = entries.find((e) => e.league.kind === 'global' && !e.league.settled) ?? entries.find((e) => !e.league.settled) ?? entries[0]
-  const look = useMemo(() => skyAt(weekT(main?.league.startsAt, main?.league.endsAt)), [main?.league.startsAt, main?.league.endsAt])
-  const [skyVisible, setSkyVisible] = useState(true)
 
   useEffect(() => {
     if (!wallet) return
     void rememberWallet(wallet).then(() => syncRanks().catch(() => undefined))
   }, [wallet, me.data?.entries.length])
 
-  // Only animate the sky while this tab is on screen.
-  useFocusEffect(
-    useCallback(() => {
-      setSkyVisible(true)
-      return () => setSkyVisible(false)
-    }, []),
-  )
-
   return (
     <View style={{ flex: 1, backgroundColor: C.paper }}>
-      <StatusBar style={look.ink === '#FFFFFF' ? 'light' : 'dark'} />
-      <Animated.ScrollView
-        onScroll={scrim.onScroll}
-        scrollEventThrottle={16}
-        contentContainerStyle={{ paddingBottom: insets.bottom + 110 }}
-        refreshControl={<RefreshControl refreshing={me.isRefetching} onRefresh={() => void me.refetch()} progressViewOffset={insets.top} />}
+      <StatusBar style="dark" />
+      <ScrollView
+        contentContainerStyle={{ paddingTop: insets.top + 10, paddingBottom: 40, paddingHorizontal: 20, gap: 14 }}
+        refreshControl={<RefreshControl refreshing={me.isRefetching} onRefresh={() => void me.refetch()} />}
       >
-        <View style={{ height: SKY_H + insets.top }}>
-          {skyVisible ? <Sky look={look} width={width} height={SKY_H + insets.top} clouds={2} /> : <View style={{ ...StyleFill, backgroundColor: look.top }} />}
-          <Hills width={width} height={SKY_H + insets.top} top={SKY_H + insets.top - 90} night={look.night} />
-
-          <View style={{ position: 'absolute', top: insets.top + 12, left: 20, right: 20, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            {wallet ? <Avatar wallet={wallet} name={me.data?.name} size={40} me /> : null}
-            <View style={{ flex: 1 }}>
-              <T numberOfLines={1} style={{ fontFamily: F.semibold, fontSize: 16, color: look.ink }}>
-                {wallet ? displayName(wallet, me.data?.name) : ''}
-              </T>
-              <T style={{ fontFamily: F.sans, fontSize: 13, color: look.ink, opacity: 0.8 }}>
-                {me.data?.seekerVerified ? 'Verified Seeker' : 'Not verified yet'}
-              </T>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <T style={{ fontFamily: F.display, fontSize: 32, lineHeight: 40 }}>FLEXD</T>
+          <View style={{ flex: 1 }} />
+          {main && !main.league.settled ? (
+            <View style={{ borderWidth: 1.5, borderColor: C.ink, borderRadius: 4, paddingHorizontal: 8, paddingVertical: 4 }}>
+              <T v="label" style={{ color: C.ink }}>{timeLeft(main.league.endsAt)}</T>
             </View>
-          </View>
-
-          {main ? <SkyHero entry={main} look={look} width={width} top={insets.top} /> : null}
-          {!main && !me.isLoading ? (
-            <View style={{ position: 'absolute', top: insets.top + 96, left: 24, right: 24 }}>
-              <T style={{ fontFamily: F.serif, fontSize: 44, lineHeight: 46, color: look.ink }}>Not flying yet.</T>
-              <T style={{ fontFamily: F.sans, fontSize: 16, color: look.ink, opacity: 0.85, marginTop: 6 }}>Join a league and your trades lift you off.</T>
-            </View>
+          ) : null}
+          {wallet ? (
+            <Press onPress={() => router.push('/me')} haptic="none" label="Me">
+              <Avatar wallet={wallet} name={me.data?.name} size={36} me />
+            </Press>
           ) : null}
         </View>
 
-        <View style={{ marginTop: -28, backgroundColor: C.paper, borderTopLeftRadius: R.xl, borderTopRightRadius: R.xl, padding: 20, gap: 14 }}>
-          {me.error ? <ErrorState message={me.error.message} onRetry={() => void me.refetch()} /> : null}
-          {me.isLoading ? (
-            <>
-              <Skeleton height={96} />
-              <Skeleton height={160} />
-            </>
-          ) : null}
-          {me.data && !me.data.seekerVerified ? <VerifyCard /> : null}
-          {main ? <WeekBody entry={main} width={width} /> : me.data ? <FirstWeek wallet={wallet!} verified={me.data.seekerVerified} /> : null}
+        {me.error ? <ErrorState message={me.error.message} onRetry={() => void me.refetch()} /> : null}
+        {me.isLoading ? (
+          <>
+            <Skeleton height={150} />
+            <Skeleton height={220} />
+          </>
+        ) : null}
+        {me.data && !me.data.seekerVerified ? <VerifyCard /> : null}
+        {main ? <WeekBody entry={main} width={width} /> : me.data ? <FirstWeek wallet={wallet!} verified={me.data.seekerVerified} /> : null}
 
-          {entries.filter((e) => e !== main).length ? (
-            <View style={{ gap: 10, marginTop: 6 }}>
-              <T v="title" style={{ fontSize: 24 }}>
-                Your other leagues
-              </T>
+        {entries.filter((e) => e !== main).length ? (
+          <View>
+            <Section title="Your other leagues" />
+            <View style={RULE}>
               {entries
                 .filter((e) => e !== main)
                 .map((e) => (
                   <EntryRow key={e.league.address} e={e} />
                 ))}
             </View>
-          ) : null}
-        </View>
-      </Animated.ScrollView>
-      <StatusScrim style={scrim.style} />
+          </View>
+        ) : null}
+      </ScrollView>
+      <StatusScrim />
     </View>
   )
 }
 
-const StyleFill = { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 } as const
-
-/** Your number, written on the sky, with your balloon flying at your rank. */
-function SkyHero({ entry, look, width, top }: { entry: Entry; look: SkyLook; width: number; top: number }) {
+/** The headline: where you stand this week, set like the top of a results page. */
+function Headline({ entry }: { entry: Entry }) {
   const pnl = useCountUp(entry.pnlUsd)
-  const climb = entry.of > 1 ? 1 - (entry.rank - 1) / (entry.of - 1) : 1
-  const balloonTop = top + 250 - climb * 150
   return (
-    <>
-      <View style={{ position: 'absolute', top: top + 84, left: 24, right: width * 0.32 }}>
-        <T numberOfLines={1} style={{ fontFamily: F.semibold, fontSize: 14, color: look.ink, opacity: 0.85 }}>
-          {entry.league.name} · {look.short}
-        </T>
-        <T adjustsFontSizeToFit numberOfLines={1} maxFontSizeMultiplier={1.1} style={{ fontFamily: F.serif, fontSize: 76, lineHeight: 84, color: look.ink }}>
-          {money(pnl)}
-        </T>
-        <View style={{ flexDirection: 'row', gap: 8, marginTop: 4, flexWrap: 'wrap' }}>
-          <View style={{ backgroundColor: '#FFFFFFE6', borderRadius: R.pill, paddingHorizontal: 12, height: 32, justifyContent: 'center' }}>
-            <T style={{ fontFamily: F.bold, fontSize: 14, color: tone(entry.pnlUsd) }}>
-              {entry.pnlUsd >= 0 ? '▲' : '▼'} {pct(entry.roiBps).replace(/^[+−]/, '')}
-            </T>
-          </View>
-          <View style={{ backgroundColor: '#FFFFFFE6', borderRadius: R.pill, paddingHorizontal: 12, height: 32, justifyContent: 'center' }}>
-            <T style={{ fontFamily: F.bold, fontSize: 14 }}>
-              #{entry.rank} of {entry.of}
-            </T>
-          </View>
-        </View>
-      </View>
-      <View style={{ position: 'absolute', right: 24, top: balloonTop }}>
-        <Balloon wallet="me" size={72} me />
-      </View>
-    </>
+    <Animated.View entering={FadeInDown.duration(450)}>
+      <T v="label" style={{ color: C.red }}>
+        Your week · {entry.league.name}
+      </T>
+      <T style={{ fontFamily: F.display, fontSize: 58, lineHeight: 64, marginTop: 4 }} adjustsFontSizeToFit numberOfLines={1}>
+        {ordinal(entry.rank)} OF {entry.of}
+      </T>
+      <T style={{ fontFamily: F.display, fontSize: 54, lineHeight: 60, color: tone(entry.pnlUsd) }} adjustsFontSizeToFit numberOfLines={1}>
+        {money(pnl)}
+      </T>
+      <T style={{ fontFamily: F.medium, fontSize: 14, color: C.dim, marginTop: 2 }}>
+        {pct(entry.roiBps)} this week{entry.snapshot ? ` · scored ${ago(entry.snapshot.updatedAt)}` : ''}
+      </T>
+    </Animated.View>
   )
+}
+
+const ordinal = (n: number) => {
+  const s = ['TH', 'ST', 'ND', 'RD']
+  const v = n % 100
+  return `${n}${s[(v - 20) % 10] ?? s[v] ?? s[0]}`
 }
 
 function WeekBody({ entry, width }: { entry: Entry; width: number }) {
   const { account } = useSeekerWallet()
+  const board = useLeague(String(entry.league.id))
   const snap = entry.snapshot
   return (
-    <Animated.View entering={FadeInDown.springify().damping(16)} style={{ gap: 14 }}>
-      <Card style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
-        <Stat label="Time left" value={timeLeft(entry.league.endsAt).replace(' left', '')} />
+    <View style={{ gap: 14 }}>
+      <Headline entry={entry} />
+
+      <View style={[RULE, { flexDirection: 'row', paddingTop: 12, gap: 10 }]}>
         <Stat label="Trades" value={String(entry.trades)} />
+        <View style={{ width: 1, backgroundColor: C.line }} />
+        <Stat label="Players" value={String(entry.of)} />
+        <View style={{ width: 1, backgroundColor: C.line }} />
         <Stat label="Prize pot" value={`${compact(Number(entry.league.prize)).replace(/^\+?\$/, '')} SKR`} color={C.gold} />
-      </Card>
+      </View>
 
       {entry.rank > 1 && entry.gapToNext > 0 ? (
-        <Card style={{ backgroundColor: C.sunSoft, gap: 4 }}>
-          <T v="label" style={{ color: '#8A5A00' }}>
-            Next balloon up
-          </T>
-          <T style={{ fontFamily: F.serif, fontSize: 28, lineHeight: 32 }}>
-            {money(entry.gapToNext, { sign: false })} <T style={{ fontFamily: F.serifItalic, fontSize: 28 }}>to pass #{entry.rank - 1}</T>
-          </T>
-          <T v="caption">One good trade puts you above them.</T>
-        </Card>
+        <View style={{ backgroundColor: C.red, borderRadius: 6, padding: 16, gap: 2 }}>
+          <T v="label" style={{ color: '#FFD9CF' }}>To pass #{entry.rank - 1}</T>
+          <T style={{ fontFamily: F.display, fontSize: 34, lineHeight: 40, color: C.white }}>{money(entry.gapToNext, { sign: false })} TO GO</T>
+          <T style={{ fontFamily: F.medium, fontSize: 14, color: '#FFE7E0' }}>One good trade moves you up the table.</T>
+        </View>
       ) : entry.rank === 1 && entry.of > 1 ? (
-        <Card style={{ backgroundColor: C.sunSoft }}>
-          <T style={{ fontFamily: F.serif, fontSize: 28 }}>You're flying highest.</T>
-        </Card>
+        <View style={{ backgroundColor: C.ink, borderRadius: 6, padding: 16 }}>
+          <T style={{ fontFamily: F.display, fontSize: 30, lineHeight: 36, color: C.paper }}>TOP OF THE TABLE.</T>
+        </View>
       ) : null}
 
-      <Card style={{ paddingHorizontal: 0, paddingBottom: 8, gap: 4 }}>
-        <View style={{ paddingHorizontal: 20 }}>
-          <T v="label">Your flight path this week</T>
+      {board.data?.board.length ? (
+        <View>
+          <Section title="Standings" action="Full table" onAction={() => router.push(`/league/${entry.league.id}`)} />
+          <Standings rows={board.data.board} me={account?.address} leagueId={entry.league.id} limit={6} />
         </View>
-        <Sparkline points={snap?.history ?? []} width={width - 40} height={110} />
-      </Card>
+      ) : null}
+
+      <View>
+        <Section title="Your week so far" />
+        <View style={[RULE, { paddingTop: 8 }]}>
+          <Sparkline points={snap?.history ?? []} width={width - 40} height={110} />
+        </View>
+      </View>
 
       {snap?.best || snap?.worst ? (
         <View style={{ flexDirection: 'row', gap: 12 }}>
@@ -189,20 +158,17 @@ function WeekBody({ entry, width }: { entry: Entry; width: number }) {
       ) : null}
 
       {snap?.why ? (
-        <Card style={{ gap: 6 }}>
-          <T v="label">Why {snap.best?.symbol} moved</T>
-          <T v="strong" style={{ fontSize: 18, lineHeight: 24 }}>
-            {snap.why.title}
-          </T>
+        <View style={[RULE, { paddingTop: 12, gap: 6 }]}>
+          <T v="label" style={{ color: C.red }}>Why {snap.best?.symbol} moved</T>
+          <T style={{ fontFamily: F.bold, fontSize: 19, lineHeight: 25 }}>{snap.why.title}</T>
           <T v="caption">{snap.why.description}</T>
           <T v="mono" style={{ marginTop: 4 }}>
             CoinGecko AI Coin Insights
           </T>
-        </Card>
+        </View>
       ) : null}
 
-      <Button label="Open my flight log" onPress={() => router.push(`/receipt/${entry.league.id}/${account!.address}`)} />
-      <Button kind="ghost" label="See the whole sky" onPress={() => router.push(`/league/${entry.league.id}`)} />
+      <Button kind="red" label="Open my receipt" onPress={() => router.push(`/receipt/${entry.league.id}/${account!.address}`)} />
       {snap ? (
         <Press onPress={() => snap.postedTx && void openURL(explorer(`tx/${snap.postedTx}`))} haptic="none" style={{ minHeight: 44, justifyContent: 'center' }}>
           <T v="mono" style={{ textAlign: 'center' }}>
@@ -210,37 +176,36 @@ function WeekBody({ entry, width }: { entry: Entry; width: number }) {
           </T>
         </Press>
       ) : null}
-    </Animated.View>
+    </View>
   )
 }
 
 function TokenTile({ title, symbol, value }: { title: string; symbol: string; value: number }) {
   return (
-    <Card style={{ flex: 1, gap: 2, padding: 16 }}>
+    <View style={[RULE, { flex: 1, gap: 2, paddingTop: 10 }]}>
       <T v="label">{title}</T>
-      <T numberOfLines={1} style={{ fontFamily: F.serif, fontSize: 30, lineHeight: 34 }}>
+      <T numberOfLines={1} style={{ fontFamily: F.display, fontSize: 34, lineHeight: 42 }}>
         {symbol}
       </T>
-      <T style={{ fontFamily: F.bold, fontSize: 15, color: tone(value) }}>{money(value)}</T>
-    </Card>
+      <T style={{ fontFamily: F.monoBold, fontSize: 15, color: tone(value) }}>{money(value)}</T>
+    </View>
   )
 }
 
 function EntryRow({ e }: { e: Entry }) {
   return (
     <Press onPress={() => router.push(`/league/${e.league.id}`)} label={e.league.name}>
-      <Card style={{ flexDirection: 'row', alignItems: 'center', padding: 16, gap: 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 64, gap: 12, borderBottomWidth: 1, borderBottomColor: C.line }}>
+        <T style={{ fontFamily: F.display, fontSize: 26, lineHeight: 34, width: 44 }}>#{e.rank}</T>
         <View style={{ flex: 1, gap: 2 }}>
-          <T v="strong" style={{ fontSize: 17 }}>
-            {e.league.name}
-          </T>
-          <T v="caption" style={{ fontSize: 14 }}>
-            #{e.rank} of {e.of} · {e.league.settled ? 'Finished' : timeLeft(e.league.endsAt)}
+          <T style={{ fontFamily: F.semibold, fontSize: 16 }}>{e.league.name}</T>
+          <T style={{ fontFamily: F.sans, fontSize: 13, color: C.dim }}>
+            of {e.of} · {e.league.settled ? 'Finished' : timeLeft(e.league.endsAt)}
           </T>
         </View>
-        <T style={{ fontFamily: F.serif, fontSize: 26, color: tone(e.pnlUsd) }}>{compact(e.pnlUsd)}</T>
-        <T style={{ fontSize: 24, color: C.faint }}>›</T>
-      </Card>
+        <T style={{ fontFamily: F.monoBold, fontSize: 15, color: tone(e.pnlUsd) }}>{compact(e.pnlUsd)}</T>
+        <T style={{ fontSize: 22, color: C.faint }}>›</T>
+      </View>
     </Press>
   )
 }
@@ -248,15 +213,16 @@ function EntryRow({ e }: { e: Entry }) {
 function VerifyCard() {
   const verify = useVerifySeeker()
   return (
-    <Card style={{ gap: 10, borderWidth: 1.5, borderColor: C.sun }}>
-      <T v="title" style={{ fontSize: 26 }}>
+    <Card style={{ gap: 10, borderColor: C.red, borderWidth: 2 }}>
+      <T v="label" style={{ color: C.red }}>One phone, one player</T>
+      <T v="title" style={{ fontSize: 28, lineHeight: 34 }}>
         Prove you're on a Seeker
       </T>
       <T v="caption">
-        Sign once. We check your wallet holds the Seeker Genesis Token and note it on Solana. One phone, one pilot, so nobody floods the sky
+        Sign once. We check your wallet holds the Seeker Genesis Token and note it on Solana. One phone, one player, so nobody floods the table
         with spare wallets.
       </T>
-      <Button kind="sun" label="Verify my Seeker" busy={verify.isPending} onPress={() => verify.mutate()} />
+      <Button kind="red" label="Verify my Seeker" busy={verify.isPending} onPress={() => verify.mutate()} />
       {verify.error ? <T v="caption" style={{ color: C.down }}>{friendlyError(verify.error.message)}</T> : null}
       {verify.data ? <T v="caption" style={{ color: C.up }}>Verified. You can join the Seeker leagues now.</T> : null}
       <WalletWait visible={verify.isPending} what="Sign the message to prove this wallet is yours" />
@@ -275,11 +241,11 @@ function FirstWeek({ wallet, verified }: { wallet: string; verified: boolean }) 
 
   return (
     <Animated.View entering={FadeInDown.springify().damping(16)} style={{ gap: 14 }}>
-      <Card style={{ gap: 8 }}>
-        <T v="label">Your trading so far, by CoinGecko</T>
+      <View style={[RULE, { gap: 8, paddingTop: 12 }]}>
+        <T v="label" style={{ color: C.red }}>Your trading so far, by CoinGecko</T>
         {p ? (
           <>
-            <T v="display" adjustsFontSizeToFit numberOfLines={1} style={{ color: tone(total) }}>
+            <T v="hero" adjustsFontSizeToFit numberOfLines={1} style={{ color: tone(total) }}>
               {money(total)}
             </T>
             <T v="caption">All-time PnL across {p.tokensTraded} Solana tokens</T>
@@ -294,20 +260,20 @@ function FirstWeek({ wallet, verified }: { wallet: string; verified: boolean }) 
         ) : (
           <T v="caption">No Solana trades found for this wallet yet.</T>
         )}
-      </Card>
+      </View>
 
       {global ? (
         <Card style={{ gap: 10 }}>
           <T v="title">{global.name}</T>
           <T v="caption">
-            {global.memberCount} pilots · {Number(global.prize).toLocaleString()} SKR pot · {timeLeft(global.endsAt)}. Your altitude starts at $0
+            {global.memberCount} players · {Number(global.prize).toLocaleString()} SKR pot · {timeLeft(global.endsAt)}. Your score starts at $0
             the moment you join.
           </T>
-          <Button label={verified ? 'Take off this week' : 'Verify your Seeker to join'} disabled={!verified} busy={join.isPending} onPress={() => join.mutate(global)} />
+          <Button kind="red" label={verified ? 'Join this week' : 'Verify your Seeker to join'} disabled={!verified} busy={join.isPending} onPress={() => join.mutate(global)} />
           {join.error ? <T v="caption" style={{ color: C.down }}>{friendlyError(join.error.message)}</T> : null}
           <Press onPress={() => router.push('/leagues')} haptic="none" style={{ minHeight: 44, justifyContent: 'center' }}>
             <T v="strong" style={{ textAlign: 'center', fontSize: 15 }}>
-              Or fly with friends, no Seeker needed ›
+              Or play with friends, no Seeker needed ›
             </T>
           </Press>
           <WalletWait visible={join.isPending} what={`Approve joining ${global.name}`} />

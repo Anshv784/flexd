@@ -13,7 +13,7 @@ export interface CardData {
   hash: string
 }
 
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
+export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 
 export function money(v: number) {
   const sign = v >= 0 ? '+' : '−'
@@ -22,45 +22,51 @@ export function money(v: number) {
   return `${sign}$${body}`
 }
 
-/** 1200x630 receipt image for X previews and Blink cards. */
+const INK = '#111111'
+const PAPER = '#F3F0E8'
+const RED = '#E8361C'
+const DIM = '#55524B'
+
+/** 1200x630 result slip for X previews and Blink cards, in the app's sports-page style. */
 export async function receiptCard(d: CardData): Promise<Response> {
-  const up = d.pnlUsd >= 0
-  const accent = up ? '#B6FF3B' : '#FF4D6D'
-  const roi = `${d.roiBps >= 0 ? '+' : ''}${(d.roiBps / 100).toFixed(1)}%`
-  const [bold, mono] = await Promise.all([
-    loadGoogleFont({ family: 'Space Grotesk', weight: 700 }),
-    loadGoogleFont({ family: 'JetBrains Mono', weight: 500 }),
+  const tone = d.pnlUsd >= 0 ? '#0B8A4A' : '#C8202F'
+  const roi = `${d.roiBps >= 0 ? '+' : '−'}${(Math.abs(d.roiBps) / 100).toFixed(1)}%`
+  const scored = /[1-9a-f]/.test(d.hash)
+  const [anton, sans, mono] = await Promise.all([
+    loadGoogleFont({ family: 'Anton', weight: 400 }),
+    loadGoogleFont({ family: 'Archivo', weight: 600 }),
+    loadGoogleFont({ family: 'JetBrains Mono', weight: 700 }),
   ])
+  const stat = (label: string, value: string) =>
+    `<div style="display:flex;flex-direction:column;flex-grow:1;"><div style="display:flex;font-family:'JetBrains Mono';color:${DIM};font-size:20px;letter-spacing:2px;">${label}</div><div style="display:flex;font-family:Anton;font-size:56px;">${value}</div></div>`
   const html = `
-  <div style="display:flex;flex-direction:column;width:1200px;height:630px;background:#0A0A0B;color:#F4F4F0;padding:56px 64px;box-sizing:border-box;font-family:'Space Grotesk';position:relative;">
-    <div style="display:flex;position:absolute;top:-180px;right:-160px;width:620px;height:620px;border-radius:310px;background:${accent};opacity:0.10;"></div>
-    <div style="display:flex;flex-direction:row;align-items:center;">
-      <div style="display:flex;font-size:40px;letter-spacing:-1px;">FLEXD</div>
+  <div style="display:flex;flex-direction:column;width:1200px;height:630px;background:${PAPER};color:${INK};font-family:Archivo;">
+    <div style="display:flex;flex-direction:row;align-items:center;background:${INK};color:${PAPER};padding:22px 64px;">
+      <div style="display:flex;font-family:Anton;font-size:48px;color:${RED};">FLEXD</div>
+      <div style="display:flex;font-family:Anton;font-size:40px;margin-left:28px;">${esc(d.league).toUpperCase()}</div>
       <div style="display:flex;flex-grow:1;"></div>
-      <div style="display:flex;font-size:22px;padding:10px 20px;border-radius:999px;border:2px solid ${d.seeker ? accent : '#3A3A40'};color:${d.seeker ? accent : '#9A9AA2'};align-items:center;">${d.seeker ? `<div style="display:flex;width:12px;height:12px;border-radius:6px;background:${accent};margin-right:12px;"></div>` : ''}${d.seeker ? 'VERIFIED SEEKER OWNER' : 'WALLET'}</div>
+      ${d.seeker ? `<div style="display:flex;font-family:'JetBrains Mono';font-size:20px;letter-spacing:2px;padding:8px 14px;border:2px solid ${PAPER};">VERIFIED SEEKER</div>` : ''}
     </div>
-    <div style="display:flex;margin-top:40px;font-size:28px;color:#9A9AA2;">${esc(d.name)}  /  ${esc(d.league)}</div>
-    <div style="display:flex;align-items:flex-end;margin-top:8px;">
-      <div style="display:flex;font-size:150px;line-height:1;letter-spacing:-6px;color:${accent};">${money(d.pnlUsd)}</div>
-      <div style="display:flex;font-size:44px;margin-left:24px;margin-bottom:18px;color:${accent};">${roi}</div>
-    </div>
-    <div style="display:flex;margin-top:36px;font-size:30px;">
-      <div style="display:flex;flex-direction:column;margin-right:64px;"><div style="display:flex;color:#9A9AA2;font-size:20px;">RANK</div><div style="display:flex;">${d.rank ? `#${d.rank} of ${d.of}` : '—'}</div></div>
-      <div style="display:flex;flex-direction:column;margin-right:64px;"><div style="display:flex;color:#9A9AA2;font-size:20px;">TRADES</div><div style="display:flex;">${d.trades}</div></div>
-      <div style="display:flex;flex-direction:column;"><div style="display:flex;color:#9A9AA2;font-size:20px;">BEST</div><div style="display:flex;">${esc(d.best ?? '—')}</div></div>
-    </div>
-    <div style="display:flex;flex-direction:row;margin-top:auto;font-family:'JetBrains Mono';font-size:18px;color:#6A6A72;">
-      <div style="display:flex;">PROOF ON-CHAIN  ${d.hash.slice(0, 16)}…</div>
-      <div style="display:flex;flex-grow:1;"></div>
-      <div style="display:flex;">Data by CoinGecko API</div>
+    <div style="display:flex;flex-direction:column;padding:30px 64px 36px;flex-grow:1;">
+      <div style="display:flex;font-family:'JetBrains Mono';font-size:22px;letter-spacing:2px;color:${RED};">${esc(d.name).toUpperCase()} · PNL THIS WEEK</div>
+      <div style="display:flex;font-family:Anton;font-size:170px;line-height:1.05;color:${tone};">${money(d.pnlUsd)}</div>
+      <div style="display:flex;flex-direction:row;border-top:6px solid ${INK};padding-top:14px;margin-top:8px;">
+        ${stat('RETURN', `<span style="color:${tone}">${roi}</span>`)}${stat('POSITION', d.rank ? `${d.rank}/${d.of}` : '—')}${stat('TRADES', String(d.trades))}${stat('BEST', esc(d.best ?? '—'))}
+      </div>
+      <div style="display:flex;flex-direction:row;margin-top:auto;font-family:'JetBrains Mono';font-size:20px;color:${DIM};">
+        <div style="display:flex;">${scored ? `PROOF ON SOLANA ${d.hash.slice(0, 16)}…` : 'NO TRADES SCORED YET'}</div>
+        <div style="display:flex;flex-grow:1;"></div>
+        <div style="display:flex;">DATA BY COINGECKO API</div>
+      </div>
     </div>
   </div>`
   return new ImageResponse(html, {
     width: 1200,
     height: 630,
     fonts: [
-      { name: 'Space Grotesk', data: bold, weight: 700, style: 'normal' },
-      { name: 'JetBrains Mono', data: mono, weight: 500, style: 'normal' },
+      { name: 'Anton', data: anton, weight: 400, style: 'normal' },
+      { name: 'Archivo', data: sans, weight: 600, style: 'normal' },
+      { name: 'JetBrains Mono', data: mono, weight: 700, style: 'normal' },
     ],
     headers: { 'cache-control': 'public, max-age=300' },
   } as never)

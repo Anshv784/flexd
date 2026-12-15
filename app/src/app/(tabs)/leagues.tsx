@@ -1,17 +1,14 @@
 import { router } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
-import { RefreshControl, ScrollView, useWindowDimensions, View } from 'react-native'
+import { RefreshControl, ScrollView, View } from 'react-native'
 import Animated, { FadeInDown } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { BalloonArt } from '../../components/balloon'
 import { useSeekerWallet } from '../../components/seeker-wallet-provider'
-import { Sky } from '../../components/sky'
 import { Button, Card, ErrorState, friendlyError, Pill, Press, Skeleton, StatusScrim, T, WalletWait } from '../../components/ui/base'
-import { C, F, R, shadow } from '../../constants/theme'
+import { C, F, RULE } from '../../constants/theme'
 import { useLeagues, useMe, type League } from '../../lib/api'
 import { timeLeft } from '../../lib/format'
 import { useJoinLeague } from '../../lib/program'
-import { skyAt, weekT } from '../../lib/sky'
 
 const BLURB: Record<string, string> = {
   global: 'Every Solana trade counts. Verified Seekers only.',
@@ -37,9 +34,10 @@ export default function Leagues() {
         contentContainerStyle={{ paddingTop: insets.top + 20, paddingBottom: insets.bottom + 110, paddingHorizontal: 20, gap: 16 }}
         refreshControl={<RefreshControl refreshing={leagues.isRefetching} onRefresh={() => void leagues.refetch()} />}
       >
-        <View style={{ gap: 2 }}>
-          <T v="display">Leagues</T>
-          <T v="caption">Pick a sky. Everyone in it starts at $0 when they join.</T>
+        <View style={{ gap: 4 }}>
+          <T v="label" style={{ color: C.red }}>This week</T>
+          <T v="hero" style={{ fontSize: 64, lineHeight: 68 }}>Leagues</T>
+          <T v="caption">Pick a table. Everyone in it starts at $0 when they join.</T>
         </View>
 
         {leagues.error ? <ErrorState message={leagues.error.message} onRetry={() => void leagues.refetch()} /> : null}
@@ -54,7 +52,7 @@ export default function Leagues() {
           <LeagueTile key={l.address} league={l} joined={joined.has(l.address)} verified={!!me.data?.seekerVerified} index={i} />
         ))}
 
-        <T v="title" style={{ marginTop: 10 }}>
+        <T v="display" style={{ marginTop: 14 }}>
           With friends
         </T>
         {friends.map((l, i) => (
@@ -70,8 +68,8 @@ export default function Leagues() {
 
         {past.length ? (
           <>
-            <T v="title" style={{ marginTop: 10 }}>
-              Landed
+            <T v="display" style={{ marginTop: 14 }}>
+              Finished
             </T>
             {past.map((l, i) => (
               <LeagueTile key={l.address} league={l} joined verified index={i} />
@@ -84,56 +82,44 @@ export default function Leagues() {
   )
 }
 
-/** A league as a picture: its own little sky, at its own time of the week, with its pilots in it. */
+/** A league as a fixture card: kicker, name, the numbers, and a join button. */
 function LeagueTile({ league, joined, verified, index }: { league: League; joined: boolean; verified: boolean; index: number }) {
-  const { width } = useWindowDimensions()
   const join = useJoinLeague()
   const blurb = BLURB[league.sector] ?? BLURB[league.kind]
   const canJoin = !joined && !league.settled && (!league.requiresSeeker || verified)
-  const look = skyAt(league.settled ? 1 : weekT(league.startsAt, league.endsAt))
-  const w = width - 40
-  const pilots = Math.min(5, league.memberCount)
+  const kicker = league.kind === 'friends' ? 'Private' : league.kind === 'global' ? 'Main event' : league.sector.replace('-', ' ')
 
   return (
-    <Animated.View entering={FadeInDown.delay(index * 70).springify().damping(16)}>
+    <Animated.View entering={FadeInDown.delay(index * 60).duration(400)}>
       <Press onPress={() => router.push(`/league/${league.id}`)} label={league.name}>
-        <View style={[{ backgroundColor: C.card, borderRadius: R.lg, overflow: 'hidden' }, shadow]}>
-          <View style={{ height: 120 }}>
-            <Sky look={look} width={w} height={120} clouds={1} sunScale={0.45} />
-            {Array.from({ length: pilots }, (_, i) => (
-              <View key={i} style={{ position: 'absolute', left: 24 + (i / Math.max(1, pilots - 1)) * (w - 80) + (((i * 29) % 17) - 8), top: 6 + ((i * 41) % 46) }}>
-                <BalloonArt wallet={`${league.address}${i}`} size={24 + ((i * 7) % 10)} />
-              </View>
-            ))}
-            <View style={{ position: 'absolute', left: 14, bottom: 12, flexDirection: 'row', gap: 6 }}>
-              {joined ? <Pill label="You're flying" color={C.ink} filled /> : league.requiresSeeker ? <Pill label="Seeker only" color={C.ink} filled /> : null}
-            </View>
-            <T style={{ position: 'absolute', right: 14, bottom: 14, fontFamily: F.semibold, fontSize: 13, color: look.ink }}>
-              {league.settled ? 'Landed' : look.label}
-            </T>
+        <View style={[RULE, { paddingTop: 12, gap: 8 }]}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <T v="label" style={{ color: C.red, flex: 1 }}>{kicker}</T>
+            {joined ? <Pill label="You're in" color={C.ink} filled /> : league.requiresSeeker ? <Pill label="Seeker only" color={C.ink} /> : null}
           </View>
-          <View style={{ padding: 18, gap: 8 }}>
-            <T v="title">{league.name}</T>
-            <T v="caption">{blurb}</T>
-            <View style={{ flexDirection: 'row', gap: 16, flexWrap: 'wrap' }}>
-              <T v="strong" style={{ fontSize: 15 }}>
-                {league.memberCount} pilots
-              </T>
-              {Number(league.prize) > 0 ? (
-                <T v="strong" style={{ fontSize: 15, color: C.gold }}>
-                  {Number(league.prize).toLocaleString()} SKR
-                </T>
-              ) : null}
-              <T v="strong" style={{ fontSize: 15, color: C.dim }}>
-                {league.settled ? 'Finished' : timeLeft(league.endsAt)}
-              </T>
-            </View>
-            {canJoin ? <Button label="Join" busy={join.isPending} onPress={() => join.mutate(league)} style={{ marginTop: 6 }} /> : null}
-            {join.error ? <T v="caption" style={{ color: C.down }}>{friendlyError(join.error.message)}</T> : null}
+          <T v="display" style={{ fontSize: 38, lineHeight: 44 }}>{league.name}</T>
+          <T v="caption">{blurb}</T>
+          <View style={{ flexDirection: 'row', borderTopWidth: 1, borderBottomWidth: 1, borderColor: C.line, paddingVertical: 10, marginTop: 4 }}>
+            <Fact label="Players" value={String(league.memberCount)} />
+            <Fact label="Pot" value={Number(league.prize) > 0 ? `${Number(league.prize).toLocaleString()} SKR` : '—'} color={C.gold} />
+            <Fact label={league.settled ? 'Status' : 'Ends in'} value={league.settled ? 'Final' : timeLeft(league.endsAt).replace(' left', '')} />
           </View>
+          {canJoin ? <Button kind="red" label="Join" busy={join.isPending} onPress={() => join.mutate(league)} style={{ marginTop: 4 }} /> : null}
+          {join.error ? <T v="caption" style={{ color: C.down }}>{friendlyError(join.error.message)}</T> : null}
         </View>
       </Press>
       <WalletWait visible={join.isPending} what={`Approve joining ${league.name}`} />
     </Animated.View>
+  )
+}
+
+function Fact({ label, value, color }: { label: string; value: string; color?: string }) {
+  return (
+    <View style={{ flex: 1, gap: 2 }}>
+      <T v="label">{label}</T>
+      <T numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: F.display, fontSize: 24, lineHeight: 30, color: color ?? C.ink }}>
+        {value}
+      </T>
+    </View>
   )
 }

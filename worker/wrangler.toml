@@ -3,6 +3,9 @@ main = "src/index.ts"
 compatibility_date = "2026-12-01"
 compatibility_flags = ["nodejs_compat"]
 
+[assets]
+directory = "./public"
+
 [vars]
 PUBLIC_URL = "https://flexd.anshverma.tech"
 PRIZE_MINT = "qB3dgngTWRnyPM5rA5123hJK33bjhiQdgQcSFdRuqMy"

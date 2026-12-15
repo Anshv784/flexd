@@ -45,12 +45,12 @@ export default function Scan() {
       )}
       {permission.granted ? (
         <View pointerEvents="none" style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' }}>
-          <View style={{ width: box, height: box, borderRadius: 32, borderWidth: 3, borderColor: C.sun }} />
-          <T style={{ fontFamily: F.serif, fontSize: 30, marginTop: 24, color: C.white }}>Point at a Flexd invite</T>
+          <View style={{ width: box, height: box, borderRadius: 8, borderWidth: 4, borderColor: C.red }} />
+          <T style={{ fontFamily: F.display, fontSize: 32, lineHeight: 40, marginTop: 24, color: C.white, textTransform: 'uppercase' }}>Point at a Flexd invite</T>
         </View>
       ) : null}
       <View style={{ position: 'absolute', top: insets.top + 12, left: 16 }}>
-        <IconButton glyph="×" label="Close" onSky onPress={() => router.back()} />
+        <IconButton glyph="×" label="Close" onInk onPress={() => router.back()} />
       </View>
     </View>
   )

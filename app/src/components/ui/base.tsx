@@ -14,18 +14,17 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { C, F, R, shadow, TOUCH } from '../../constants/theme'
-import { BalloonArt } from '../balloon'
+import { C, F, R, TOUCH } from '../../constants/theme'
 
 type Variant = 'hero' | 'display' | 'title' | 'body' | 'strong' | 'label' | 'mono' | 'caption'
 
 const VARIANTS: Record<Variant, TextStyle> = {
-  hero: { fontFamily: F.serif, fontSize: 68, lineHeight: 70, letterSpacing: -1.5, color: C.ink },
-  display: { fontFamily: F.serif, fontSize: 44, lineHeight: 48, letterSpacing: -0.8, color: C.ink },
-  title: { fontFamily: F.serif, fontSize: 30, lineHeight: 34, letterSpacing: -0.3, color: C.ink },
+  hero: { fontFamily: F.display, fontSize: 72, lineHeight: 76, color: C.ink, textTransform: 'uppercase' },
+  display: { fontFamily: F.display, fontSize: 44, lineHeight: 48, color: C.ink, textTransform: 'uppercase' },
+  title: { fontFamily: F.display, fontSize: 26, lineHeight: 31, color: C.ink, textTransform: 'uppercase' },
   body: { fontFamily: F.sans, fontSize: 16, lineHeight: 23, color: C.ink },
-  strong: { fontFamily: F.semibold, fontSize: 16, lineHeight: 22, color: C.ink },
-  label: { fontFamily: F.semibold, fontSize: 13, letterSpacing: 0.4, color: C.dim },
+  strong: { fontFamily: F.bold, fontSize: 16, lineHeight: 22, color: C.ink },
+  label: { fontFamily: F.monoBold, fontSize: 11, letterSpacing: 1.2, color: C.dim, textTransform: 'uppercase' },
   mono: { fontFamily: F.mono, fontSize: 12, color: C.dim },
   caption: { fontFamily: F.sans, fontSize: 15, lineHeight: 21, color: C.dim },
 }
@@ -77,12 +76,11 @@ export function Press({
   )
 }
 
-type Kind = 'primary' | 'sun' | 'light' | 'ghost'
+type Kind = 'primary' | 'red' | 'ghost'
 const KIND: Record<Kind, { bg: string; fg: string; border?: string }> = {
-  primary: { bg: C.ink, fg: C.white },
-  sun: { bg: C.sun, fg: C.ink },
-  light: { bg: '#FFFFFFE6', fg: C.ink },
-  ghost: { bg: 'transparent', fg: C.ink, border: C.line },
+  primary: { bg: C.ink, fg: C.paper },
+  red: { bg: C.red, fg: C.white },
+  ghost: { bg: 'transparent', fg: C.ink, border: C.ink },
 }
 
 export function Button({
@@ -110,41 +108,41 @@ export function Button({
       style={[
         {
           minHeight: 56,
-          borderRadius: R.pill,
+          borderRadius: R.md,
           backgroundColor: k.bg,
           alignItems: 'center',
           justifyContent: 'center',
           paddingHorizontal: 24,
-          borderWidth: k.border ? 1.5 : 0,
+          borderWidth: k.border ? 2 : 0,
           borderColor: k.border,
         },
         style,
       ]}
     >
-      {busy ? <ActivityIndicator color={k.fg} /> : <T style={{ fontFamily: F.bold, fontSize: 17, color: k.fg }}>{label}</T>}
+      {busy ? <ActivityIndicator color={k.fg} /> : <T style={{ fontFamily: F.display, fontSize: 21, lineHeight: 26, letterSpacing: 0.4, textTransform: 'uppercase', color: k.fg }}>{label}</T>}
     </Press>
   )
 }
 
-/** Round 48dp button for back / close, readable on sky or paper. */
-export function IconButton({ glyph, onPress, label, onSky }: { glyph: '‹' | '×'; onPress: () => void; label: string; onSky?: boolean }) {
+/** Square 48dp button for back / close. */
+export function IconButton({ glyph, onPress, label, onInk }: { glyph: '‹' | '×'; onPress: () => void; label: string; onInk?: boolean }) {
   return (
     <Press
       label={label}
       onPress={onPress}
       haptic="none"
       style={[
-        { width: TOUCH, height: TOUCH, borderRadius: TOUCH / 2, alignItems: 'center', justifyContent: 'center' },
-        onSky ? { backgroundColor: '#FFFFFFCC' } : { backgroundColor: C.card, borderWidth: 1, borderColor: C.line },
+        { width: TOUCH, height: TOUCH, borderRadius: R.md, alignItems: 'center', justifyContent: 'center', borderWidth: 2 },
+        onInk ? { borderColor: C.paper } : { borderColor: C.ink },
       ]}
     >
-      <T style={{ fontFamily: F.medium, fontSize: glyph === '‹' ? 34 : 28, lineHeight: glyph === '‹' ? 36 : 30, marginTop: -3, marginLeft: glyph === '‹' ? -2 : 0 }}>{glyph}</T>
+      <T style={{ color: onInk ? C.paper : C.ink, fontFamily: F.medium, fontSize: glyph === '‹' ? 34 : 28, lineHeight: glyph === '‹' ? 36 : 30, marginTop: -3, marginLeft: glyph === '‹' ? -2 : 0 }}>{glyph}</T>
     </Press>
   )
 }
 
 export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
-  return <View style={[{ backgroundColor: C.card, borderRadius: R.lg, padding: 20 }, shadow, style]}>{children}</View>
+  return <View style={[{ backgroundColor: C.card, borderRadius: R.md, padding: 18, borderWidth: 1.5, borderColor: C.ink }, style]}>{children}</View>
 }
 
 export function Pill({ label, color = C.dim, filled }: { label: string; color?: string; filled?: boolean }) {
@@ -152,14 +150,16 @@ export function Pill({ label, color = C.dim, filled }: { label: string; color?: 
     <View
       style={{
         alignSelf: 'flex-start',
-        paddingHorizontal: 12,
-        height: 30,
+        paddingHorizontal: 8,
+        height: 24,
         justifyContent: 'center',
-        borderRadius: R.pill,
-        backgroundColor: filled ? color : `${color}1F`,
+        borderRadius: R.sm,
+        borderWidth: 1.5,
+        borderColor: color,
+        backgroundColor: filled ? color : 'transparent',
       }}
     >
-      <T style={{ fontFamily: F.semibold, fontSize: 13, color: filled ? C.white : color }}>{label}</T>
+      <T style={{ fontFamily: F.monoBold, fontSize: 11, letterSpacing: 1, textTransform: 'uppercase', color: filled ? C.paper : color }}>{label}</T>
     </View>
   )
 }
@@ -189,7 +189,7 @@ export function Stat({ label, value, color }: { label: string; value: string; co
   return (
     <View style={{ gap: 2, flexShrink: 1 }}>
       <T v="label">{label}</T>
-      <T numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: F.serif, fontSize: 28, lineHeight: 32, color: color ?? C.ink }}>
+      <T numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: F.display, fontSize: 30, lineHeight: 36, color: color ?? C.ink }}>
         {value}
       </T>
     </View>
@@ -207,14 +207,14 @@ export function Skeleton({ height, style }: { height: number; style?: StyleProp<
     o.value = withRepeat(withTiming(1, { duration: 800 }), -1, true)
   }, [o])
   const a = useAnimatedStyle(() => ({ opacity: o.value }))
-  return <Animated.View style={[{ height, borderRadius: R.lg, backgroundColor: C.sunk }, a, style]} />
+  return <Animated.View style={[{ height, borderRadius: R.md, backgroundColor: C.sunk }, a, style]} />
 }
 
 /** Something went wrong: say what, and offer the obvious next step. */
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
-    <Card style={{ gap: 12, alignItems: 'flex-start' }}>
-      <T v="strong">Couldn't load this</T>
+    <Card style={{ gap: 12, alignItems: 'flex-start', borderColor: C.red }}>
+      <T v="title" style={{ color: C.red }}>Couldn't load this</T>
       <T v="caption">{friendlyError(message)}</T>
       {onRetry ? <Button kind="ghost" label="Try again" onPress={onRetry} style={{ alignSelf: 'stretch' }} /> : null}
     </Card>
@@ -243,9 +243,9 @@ export function BottomBar({ children }: { children: ReactNode }) {
         paddingHorizontal: 20,
         paddingTop: 14,
         paddingBottom: insets.bottom + 14,
-        backgroundColor: `${C.paper}F2`,
-        borderTopWidth: 1,
-        borderTopColor: C.line,
+        backgroundColor: C.paper,
+        borderTopWidth: 3,
+        borderTopColor: C.ink,
         gap: 10,
       }}
     >
@@ -261,23 +261,23 @@ export function BottomBar({ children }: { children: ReactNode }) {
 export function WalletWait({ visible, what }: { visible: boolean; what: string }) {
   return (
     <Modal visible={visible} transparent animationType="none" statusBarTranslucent>
-      <Animated.View entering={FadeIn} exiting={FadeOut} style={{ flex: 1, backgroundColor: '#16213B99', justifyContent: 'flex-end' }}>
-        <View style={{ backgroundColor: C.paper, borderTopLeftRadius: R.xl, borderTopRightRadius: R.xl, padding: 28, paddingBottom: 48, alignItems: 'center', gap: 10 }}>
-          <BalloonArt wallet="wait" size={56} me />
-          <T v="title" style={{ textAlign: 'center' }}>
+      <Animated.View entering={FadeIn} exiting={FadeOut} style={{ flex: 1, backgroundColor: '#111111AA', justifyContent: 'flex-end' }}>
+        <View style={{ backgroundColor: C.paper, borderTopWidth: 6, borderTopColor: C.red, padding: 28, paddingBottom: 48, alignItems: 'center', gap: 10 }}>
+          <T v="label" style={{ color: C.red }}>Waiting on your wallet</T>
+          <T v="display" style={{ textAlign: 'center' }}>
             Approve in your wallet
           </T>
           <T v="caption" style={{ textAlign: 'center' }}>
             {what}. Come back here when you're done; we'll confirm it on Solana.
           </T>
-          <ActivityIndicator color={C.ink} style={{ marginTop: 8 }} />
+          <ActivityIndicator color={C.red} style={{ marginTop: 8 }} />
         </View>
       </Animated.View>
     </Modal>
   )
 }
 
-/** Tracks scroll so a paper backdrop can fade in behind the status bar once the sky has scrolled away. */
+/** Tracks scroll so a paper backdrop can fade in behind the status bar once the header has scrolled away. */
 export function useScrim(threshold: number) {
   const y = useSharedValue(0)
   const onScroll = useAnimatedScrollHandler((e) => {
